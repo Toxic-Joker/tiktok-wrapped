@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<!-- Dev only (served by scripts/serve.mjs in --sample mode): renders the soundtrack offline to a WAV for listening tools. -->
+<html><head><meta charset="utf-8"><title>music render</title></head><body>
+<pre id="log">rendering…</pre>
+<script src="/src/music.js"></script>
+<script>
+// Mirrors the story order and durations (seconds). first slide has no whoosh.
+const SCRIPT = [
+  ['intro', 5, { energy: 1, first: true }], ['watched', 6.5, { energy: 3, hit: true }], ['hours', 6.5, { energy: 3, hit: true }],
+  ['bigday', 6.5, { energy: 4, hit: true }], ['clock', 8, { energy: 2 }], ['likes', 6.5, { energy: 3, hit: true }],
+  ['searches', 8, { energy: 2 }], ['shares', 6.5, { energy: 3, hit: true }], ['dms', 8, { energy: 2 }],
+  ['comments', 6.5, { energy: 3, hit: true }], ['creator', 6.5, { energy: 2, build: 6.5 }], ['toppost', 6.5, { energy: 4, hit: true }],
+  ['followers', 8, { energy: 4, hit: true }], ['live', 6.5, { energy: 3 }], ['persona', 7.5, { energy: 4, hit: true }], ['summary', 10, { energy: 1 }],
+];
+(async () => {
+  const SR = 48000, lead = 0.05;
+  const total = SCRIPT.reduce((a, s) => a + s[1], 0) + 2;
+  const ctx = new OfflineAudioContext(2, Math.ceil(SR * total), SR);
+  const eng = TTW.music.createEngine(ctx, ctx.destination);
+  eng.start(lead);
+  let t = lead; const cues = [];
+  for (const [name, dur, opts] of SCRIPT) { cues.push({ t: +(t + 0.01).toFixed(3), label: name, opts }); t += dur; }
+  const end = t;
+  // Schedule just in time like the live player (0.2 s lookahead), pausing the render every 50 ms.
+  const Q = 0.05; let ci = 0, faded = false;
+  const step = (now) => {
+    while (ci < cues.length && cues[ci].t <= now + Q) { eng.scene(cues[ci].t, cues[ci].opts); ci++; }
+    if (!faded && end <= now + Q) { eng.fadeOut(end, 1.2); faded = true; }
+    eng.tick(now + 0.2);
+  };
+  for (let k = 1; k * Q < total - Q; k++) { const at = k * Q; ctx.suspend(at).then(() => { step(at); ctx.resume(); }); }
+  step(0);
+  const buf = await ctx.startRendering();
+  const n = buf.length, ch = [buf.getChannelData(0), buf.getChannelData(1)];
+  const wav = new DataView(new ArrayBuffer(44 + n * 4));
+  const str = (o, s) => [...s].forEach((c, i) => wav.setUint8(o + i, c.charCodeAt(0)));
+  str(0, 'RIFF'); wav.setUint32(4, 36 + n * 4, true); str(8, 'WAVEfmt '); wav.setUint32(16, 16, true); wav.setUint16(20, 1, true);
+  wav.setUint16(22, 2, true); wav.setUint32(24, SR, true); wav.setUint32(28, SR * 4, true); wav.setUint16(32, 4, true); wav.setUint16(34, 16, true);
+  str(36, 'data'); wav.setUint32(40, n * 4, true);
+  let peak = 0;
+  for (let i = 0; i < n; i++) for (let c = 0; c < 2; c++) { const v = Math.max(-1, Math.min(1, ch[c][i])); peak = Math.max(peak, Math.abs(v)); wav.setInt16(44 + i * 4 + c * 2, v * 32767, true); }
+  await fetch('/__dev/save?name=soundtrack.wav', { method: 'POST', body: wav.buffer });
+  await fetch('/__dev/save?name=cues.json', { method: 'POST', body: JSON.stringify(cues.map(c => ({ t: c.t, label: c.label }))) });
+  document.getElementById('log').textContent = JSON.stringify({ done: true, seconds: total, peak }, null, 1);
+})().catch(e => document.getElementById('log').textContent = 'ERROR ' + e);
+</script></body></html>

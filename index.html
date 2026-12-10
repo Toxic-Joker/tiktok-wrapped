@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <!-- Privacy guarantee: this page may not talk to any server. connect-src 'none' blocks fetch/XHR/WebSocket/beacons. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#08080c">
+  <meta name="description" content="Your TikTok year, wrapped. Runs 100% in your browser: your data export never leaves your device.">
+  <title>Wrapped — your TikTok year, computed on your device</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main id="landing" class="landing">
+    <div class="bg-blobs" aria-hidden="true"><i></i><i></i><i></i></div>
+
+    <header class="brand">
+      <span class="logo glitch" data-text="wrapped">wrapped</span>
+      <span class="pill">for TikTok exports</span>
+    </header>
+
+    <section class="hero">
+      <h1>Your year on TikTok.<br><span class="grad">Without giving your data away.</span></h1>
+      <p class="lede">Drop your TikTok data export and get an animated recap. Everything is computed in this browser tab. The page can't make network requests, so your DMs, logins and history stay on your device.</p>
+
+      <label id="drop" class="drop" tabindex="0">
+        <input id="file" type="file" accept=".json,application/json" hidden>
+        <span class="drop-icon" aria-hidden="true">
+          <svg viewBox="0 0 48 48" width="48" height="48"><path d="M24 31V9m0 0-8 8m8-8 8 8" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M9 29v6a4 4 0 0 0 4 4h22a4 4 0 0 0 4-4v-6" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></svg>
+        </span>
+        <strong id="drop-title">Drop <code>user_data_tiktok.json</code> here</strong>
+        <span id="drop-sub" class="muted">or click to choose the file</span>
+      </label>
+
+      <div id="ready" class="ready" hidden>
+        <p class="muted">Which year?</p>
+        <div id="years" class="years" role="radiogroup" aria-label="Year"></div>
+        <button id="play" class="btn-play" type="button">
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></svg>
+          Play my Wrapped
+        </button>
+      </div>
+      <p id="error" class="error" role="alert" hidden></p>
+
+      <ul class="chips" aria-label="Privacy">
+        <li><b>0</b> network requests</li>
+        <li>Works offline</li>
+        <li>No account, no tracking</li>
+        <li>Open source</li>
+      </ul>
+    </section>
+
+    <details class="howto">
+      <summary>How do I get my TikTok data?</summary>
+      <ol>
+        <li>In TikTok, open <b>Profile → ☰ → Settings and privacy → Account → Download your data</b>.</li>
+        <li>Pick <b>All data</b> and the <b>JSON</b> file format, then tap <b>Request data</b>.</li>
+        <li>After a few hours to a few days, download it from the <b>Download data</b> tab and unzip it.</li>
+        <li>Drop <code>user_data_tiktok.json</code> above.</li>
+      </ol>
+      <p class="muted small">TikTok only keeps the last few months of watch history, so those numbers cover that window. Times are shown in your local timezone.</p>
+    </details>
+
+    <footer class="foot muted small">Not affiliated with TikTok. Open the browser's network tab while you use it: nothing goes out.</footer>
+  </main>
+
+  <div id="story" class="story" hidden>
+    <div class="story-backdrop" aria-hidden="true"></div>
+    <div id="stage" class="stage" role="region" aria-roledescription="story" aria-label="Your Wrapped">
+      <div id="bars" class="bars" aria-hidden="true"></div>
+      <div class="story-top">
+        <span class="story-tag">wrapped <span id="story-year"></span></span>
+        <button id="mute" class="icon-btn" type="button" aria-label="Mute music">
+          <svg class="i-sound" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <svg class="i-muted" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M15.5 9.5l5 5m0-5-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+        <button id="pause" class="icon-btn" type="button" aria-label="Pause">
+          <svg class="i-pause" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor"/></svg>
+          <svg class="i-play" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></svg>
+        </button>
+        <button id="close" class="icon-btn" type="button" aria-label="Close">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <div id="slides" class="slides" aria-live="polite"></div>
+      <button id="prev" class="tap tap-prev" type="button" aria-label="Previous"></button>
+      <button id="next" class="tap tap-next" type="button" aria-label="Next"></button>
+    </div>
+  </div>
+
+  <script src="src/analyze.js"></script>
+  <script src="src/music.js"></script>
+  <script src="src/card.js"></script>
+  <script src="src/story.js"></script>
+  <script src="src/app.js"></script>
+</body>
+</html>

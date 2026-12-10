@@ -1,0 +1,12 @@
+# Never commit real TikTok exports
+user_data*.json
+TikTok_Data_*/
+*.zip
+# Local HTTPS certs
+.certs/
+*.pem
+*.key
+node_modules/
+.DS_Store
+Thumbs.db
+.dev-out/
